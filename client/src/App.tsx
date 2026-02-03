@@ -3,6 +3,7 @@ import './App.css';
 import { useSocket } from './context/SocketContext';
 import { useAuth } from './context/AuthContext';
 import { AuthForm } from './components/AuthForm';
+import { GameRoom } from './components/GameRoom';
 
 function App() {
   const { isConnected } = useSocket();
@@ -19,14 +20,13 @@ function App() {
         {!user ? (
           <AuthForm />
         ) : (
-          <div>
-            <div style={{ marginBottom: '20px' }}>
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '20px' }}>
               <h3>Welcome, {user.username}!</h3>
               <button onClick={logout} style={{ padding: '5px 10px', cursor: 'pointer' }}>Logout</button>
             </div>
-            <div className="game-board">Game board will appear here</div>
-            <div className="tiles-rack">Your tiles will appear here</div>
-            <div className="chat-box">Chat will appear here</div>
+
+            <GameRoom />
           </div>
         )}
       </header>
