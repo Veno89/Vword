@@ -24,6 +24,9 @@ app.use(express.json());
 // Connect Database
 connectDB();
 
+// Routes
+app.use('/api/auth', require('./routes/auth'));
+
 // Basic Route
 app.get('/', (req, res) => {
   res.send('Vword Backend is Running');
