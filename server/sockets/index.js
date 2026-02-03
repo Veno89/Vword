@@ -1,4 +1,4 @@
-const { initializeBoard, initializeBag, drawTiles } = require('../utils/gameLogic');
+const { initializeBoard, initializeBag, drawTiles, validateMove, updateBoard, calculateScore } = require('../utils/gameLogic');
 const Game = require('../models/Game'); // Or mock if not using Mongo
 // const User = require('../models/User');
 
@@ -81,6 +81,47 @@ module.exports = (io) => {
         if (game) {
             socket.emit('game_updated', game);
         }
+    });
+
+    socket.on('make_move', ({ gameId, userId, move }) => {
+        const game = games[gameId];
+        if (!game) return socket.emit('error', { message: 'Game not found' });
+
+        const playerIndex = game.players.findIndex(p => p.userId === userId);
+        if (playerIndex === -1) return socket.emit('error', { message: 'Player not in game' });
+
+        if (game.currentPlayerIndex !== playerIndex) {
+            return socket.emit('error', { message: 'Not your turn' });
+        }
+
+        const validation = validateMove(game, move, userId);
+        if (!validation.valid) {
+            return socket.emit('error', { message: validation.message });
+        }
+
+        // Apply Move
+        updateBoard(game, move);
+        const score = calculateScore(game, move);
+        game.players[playerIndex].score += score;
+
+        // Remove tiles from rack
+        const player = game.players[playerIndex];
+        // For each tile played, remove one instance of that letter from rack
+        move.forEach(playedTile => {
+            const index = player.rack.findIndex(r => r.letter === playedTile.letter);
+            if (index !== -1) player.rack.splice(index, 1);
+        });
+
+        // Refill Rack
+        const newTiles = drawTiles(game.bag, 7 - player.rack.length);
+        player.rack.push(...newTiles);
+
+        // Switch Turn
+        game.currentPlayerIndex = (game.currentPlayerIndex + 1) % game.players.length;
+
+        // Broadcast
+        io.to(gameId).emit('game_updated', game);
+        console.log(`Move made in game ${gameId} by ${userId}. Score: ${score}`);
     });
   });
 };
